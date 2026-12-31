@@ -374,6 +374,36 @@
                                     <input type="number" id="order-postage-factory" step="0.01" min="0" value="0" oninput="recalculateAll()" class="w-full corp-input rounded-xl px-3.5 py-2.5 font-mono text-sm text-blue-900">
                                 </div>
                             </div>
+
+                            <!-- Deposit Awal Pelanggan (% atau RM) -->
+                            <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
+                                <div class="flex flex-wrap items-center justify-between gap-2">
+                                    <label class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                                        <i class="ph-bold ph-coins text-amber-600 text-sm"></i>
+                                        Bayaran Deposit Awal (Pilihan)
+                                    </label>
+                                    <div class="flex bg-white p-0.5 rounded-lg border border-slate-200 text-[11px] font-bold">
+                                        <button type="button" onclick="setCalcDepositMode('percent')" id="calc-dep-mode-percent" class="px-2.5 py-1 rounded-md bg-slate-900 text-white transition-all">%</button>
+                                        <button type="button" onclick="setCalcDepositMode('rm')" id="calc-dep-mode-rm" class="px-2.5 py-1 rounded-md text-slate-500 hover:text-slate-900 transition-all">RM</button>
+                                    </div>
+                                </div>
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 items-center">
+                                    <div class="relative">
+                                        <input type="number" id="order-deposit-value" step="0.01" min="0" value="0" oninput="recalculateAll()" placeholder="0" class="w-full corp-input rounded-xl pl-3.5 pr-10 py-2 font-mono text-sm text-slate-900">
+                                        <span id="calc-dep-unit-label" class="absolute right-3.5 top-1/2 -translate-y-1/2 font-mono text-xs font-bold text-slate-400">%</span>
+                                    </div>
+                                    <div class="grid grid-cols-4 gap-1.5">
+                                        <button type="button" onclick="setQuickCalcDeposit(30)" class="calc-btn py-1.5 rounded-lg bg-white hover:bg-slate-100 border border-slate-200 font-mono text-[11px] font-semibold text-slate-700">30%</button>
+                                        <button type="button" onclick="setQuickCalcDeposit(50)" class="calc-btn py-1.5 rounded-lg bg-white hover:bg-slate-100 border border-slate-200 font-mono text-[11px] font-semibold text-slate-700">50%</button>
+                                        <button type="button" onclick="setQuickCalcDeposit(70)" class="calc-btn py-1.5 rounded-lg bg-white hover:bg-slate-100 border border-slate-200 font-mono text-[11px] font-semibold text-slate-700">70%</button>
+                                        <button type="button" onclick="setQuickCalcDeposit(100)" class="calc-btn py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 font-mono text-[11px] font-bold text-emerald-700">100%</button>
+                                    </div>
+                                </div>
+                                <div id="calc-deposit-summary" class="hidden flex items-center justify-between text-[11px] font-mono pt-1 border-t border-slate-200/80">
+                                    <span class="text-emerald-700 font-semibold" id="calc-deposit-paid-text">Deposit: RM 0.00</span>
+                                    <span class="text-amber-700 font-bold" id="calc-deposit-balance-text">Baki: RM 0.00</span>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -638,6 +668,103 @@
         </div>
     </div>
 
+    <!-- Installment / Deposit Payment Tracker Modal -->
+    <div id="payment-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+        <div class="bg-white rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-6 space-y-5 shadow-2xl border border-slate-200">
+            <div class="flex items-start justify-between gap-3 pb-3 border-b border-slate-100">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-amber-50 border border-amber-200 text-amber-700 flex items-center justify-center shrink-0">
+                        <i class="ph-bold ph-coins text-xl"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-base font-bold text-slate-900">Rekod Bayaran Deposit & Ansuran</h3>
+                        <p id="pay-modal-customer" class="text-xs text-slate-500">Pelanggan</p>
+                    </div>
+                </div>
+                <button onclick="closePaymentModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+                    <i class="ph-bold ph-x text-lg"></i>
+                </button>
+            </div>
+
+            <!-- Payment Progress Overview -->
+            <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
+                <div class="grid grid-cols-3 gap-2 font-mono text-xs">
+                    <div>
+                        <div class="text-[10px] font-sans text-slate-500">Jumlah Order</div>
+                        <div id="pay-modal-total" class="font-bold text-slate-900">RM 0.00</div>
+                    </div>
+                    <div>
+                        <div class="text-[10px] font-sans text-emerald-700">Telah Dibayar</div>
+                        <div id="pay-modal-paid" class="font-bold text-emerald-700">RM 0.00</div>
+                    </div>
+                    <div>
+                        <div class="text-[10px] font-sans text-amber-700">Baki Belum Bayar</div>
+                        <div id="pay-modal-balance" class="font-bold text-amber-700">RM 0.00</div>
+                    </div>
+                </div>
+                <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
+                    <div id="pay-modal-progress-bar" class="h-full bg-emerald-500 transition-all duration-300" style="width: 0%"></div>
+                </div>
+            </div>
+
+            <!-- Add New Installment Form -->
+            <div class="space-y-3">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-bold uppercase tracking-wider text-slate-700">Tambah Bayaran Baru</span>
+                    <div class="flex bg-slate-100 p-0.5 rounded-lg text-xs font-bold">
+                        <button type="button" onclick="setModalPaymentMode('percent')" id="modal-pay-mode-percent" class="px-3 py-1 rounded-md bg-slate-900 text-white transition-all">Peratus (%)</button>
+                        <button type="button" onclick="setModalPaymentMode('rm')" id="modal-pay-mode-rm" class="px-3 py-1 rounded-md text-slate-500 hover:text-slate-900 transition-all">Amaun (RM)</button>
+                    </div>
+                </div>
+
+                <!-- Quick Presets -->
+                <div class="grid grid-cols-4 gap-2">
+                    <button type="button" onclick="setModalQuickPercent(30)" class="calc-btn py-1.5 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200 font-mono text-xs font-semibold text-slate-700">30%</button>
+                    <button type="button" onclick="setModalQuickPercent(50)" class="calc-btn py-1.5 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200 font-mono text-xs font-semibold text-slate-700">50%</button>
+                    <button type="button" onclick="setModalQuickPercent(70)" class="calc-btn py-1.5 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200 font-mono text-xs font-semibold text-slate-700">70%</button>
+                    <button type="button" onclick="setModalQuickBalance()" class="calc-btn py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 font-mono text-xs font-bold text-emerald-700">Baki Penuh</button>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label id="modal-pay-input-label" class="block text-xs font-semibold text-slate-700 mb-1">Peratus Bayaran (%)</label>
+                        <div class="relative">
+                            <input type="number" id="modal-pay-value" step="0.01" min="0" placeholder="0" oninput="updateModalPaymentPreview()" class="w-full corp-input rounded-xl pl-3.5 pr-10 py-2.5 font-mono text-sm font-bold text-slate-900">
+                            <span id="modal-pay-unit" class="absolute right-3.5 top-1/2 -translate-y-1/2 font-mono text-xs font-bold text-slate-400">%</span>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Catatan Bayaran</label>
+                        <input type="text" id="modal-pay-note" placeholder="Cth: Deposit 50% / Ansuran 2" class="w-full corp-input rounded-xl px-3.5 py-2.5 text-sm text-slate-900">
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-between text-xs px-3 py-2 rounded-lg bg-blue-50 border border-blue-100 text-blue-900 font-mono">
+                    <span>Nilai akan direkod:</span>
+                    <strong id="modal-pay-calculated-rm">RM 0.00</strong>
+                </div>
+
+                <button type="button" onclick="addInstallmentPayment()" class="calc-btn w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold flex items-center justify-center gap-2">
+                    <i class="ph-bold ph-plus-circle text-amber-400 text-base"></i>
+                    Simpan Bayaran Ansuran
+                </button>
+            </div>
+
+            <!-- Installment History List -->
+            <div class="space-y-2 pt-2 border-t border-slate-100">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-bold uppercase tracking-wider text-slate-600">Sejarah Ansuran (<span id="modal-pay-count">0</span> bayaran)</span>
+                    <button type="button" onclick="copyBalanceUpdateWhatsApp()" class="text-xs font-semibold text-emerald-700 hover:text-emerald-800 flex items-center gap-1">
+                        <i class="ph-bold ph-copy"></i> Salin Penyata Baki WA
+                    </button>
+                </div>
+                <div id="modal-pay-history-list" class="space-y-2 max-h-44 overflow-y-auto pr-1">
+                    <!-- Rendered via JS -->
+                </div>
+            </div>
+        </div>
+    </div>
+
     <script>
         /* ============================================================
            STATE, STORAGE & CLOUD CONFIGURATION
@@ -666,6 +793,9 @@
             selectedCatalogId: null,
             outputTab: 'customer',
             historyFilter: 'all',
+            depositMode: 'percent',
+            activePaymentOrderId: null,
+            modalPaymentMode: 'percent',
             pendingConfirmCallback: null
         };
 
@@ -1173,12 +1303,32 @@
             document.getElementById('order-postage-factory').value = document.getElementById('order-postage-customer').value;
         }
 
+        function setCalcDepositMode(mode) {
+            state.depositMode = mode;
+            const isPct = mode === 'percent';
+            document.getElementById('calc-dep-mode-percent').className = isPct
+                ? 'px-2.5 py-1 rounded-md bg-slate-900 text-white transition-all'
+                : 'px-2.5 py-1 rounded-md text-slate-500 hover:text-slate-900 transition-all';
+            document.getElementById('calc-dep-mode-rm').className = !isPct
+                ? 'px-2.5 py-1 rounded-md bg-slate-900 text-white transition-all'
+                : 'px-2.5 py-1 rounded-md text-slate-500 hover:text-slate-900 transition-all';
+            document.getElementById('calc-dep-unit-label').textContent = isPct ? '%' : 'RM';
+            recalculateAll();
+        }
+
+        function setQuickCalcDeposit(pct) {
+            setCalcDepositMode('percent');
+            document.getElementById('order-deposit-value').value = pct;
+            recalculateAll();
+        }
+
         function resetCurrentOrder() {
             if (state.currentOrderItems.length === 0) {
                 document.getElementById('order-customer-name').value = '';
                 document.getElementById('order-discount').value = '0';
                 document.getElementById('order-postage-customer').value = '0';
                 document.getElementById('order-postage-factory').value = '0';
+                document.getElementById('order-deposit-value').value = '0';
                 recalculateAll();
                 return;
             }
@@ -1191,6 +1341,7 @@
                     document.getElementById('order-discount').value = '0';
                     document.getElementById('order-postage-customer').value = '0';
                     document.getElementById('order-postage-factory').value = '0';
+                    document.getElementById('order-deposit-value').value = '0';
                     recalculateAll();
                     showToast('Kiraan semasa dikosongkan.', 'info');
                 }
@@ -1214,9 +1365,24 @@
             const totalProfit = totalCustomer - totalFactory;
             const profitMargin = totalCustomer > 0 ? (totalProfit / totalCustomer) * 100 : 0;
 
+            const rawDepositVal = Math.max(0, parseFloat(document.getElementById('order-deposit-value')?.value) || 0);
+            let depositAmount = 0;
+            let depositPercent = 0;
+            if (rawDepositVal > 0 && totalCustomer > 0) {
+                if (state.depositMode === 'percent') {
+                    depositPercent = Math.min(100, rawDepositVal);
+                    depositAmount = Number(((totalCustomer * depositPercent) / 100).toFixed(2));
+                } else {
+                    depositAmount = Math.min(totalCustomer, rawDepositVal);
+                    depositPercent = (depositAmount / totalCustomer) * 100;
+                }
+            }
+            const balanceCustomer = Math.max(0, Number((totalCustomer - depositAmount).toFixed(2)));
+
             return {
                 subtotalSell, subtotalAgent, totalUnits, discount,
-                postageCustomer, postageFactory, totalCustomer, totalFactory, totalProfit, profitMargin
+                postageCustomer, postageFactory, totalCustomer, totalFactory, totalProfit, profitMargin,
+                depositAmount, depositPercent, balanceCustomer
             };
         }
 
@@ -1232,6 +1398,15 @@
             profitEl.className = `font-mono text-2xl sm:text-3xl font-bold tracking-tight ${totals.totalProfit < 0 ? 'text-rose-600' : 'text-emerald-700'}`;
 
             document.getElementById('metric-profit-margin').textContent = `${totals.profitMargin.toFixed(1)}%`;
+
+            const depSummaryEl = document.getElementById('calc-deposit-summary');
+            if (totals.depositAmount > 0) {
+                depSummaryEl.classList.remove('hidden');
+                document.getElementById('calc-deposit-paid-text').textContent = `Deposit (${totals.depositPercent.toFixed(0)}%): ${formatRM(totals.depositAmount)}`;
+                document.getElementById('calc-deposit-balance-text').textContent = `Baki: ${formatRM(totals.balanceCustomer)}`;
+            } else {
+                depSummaryEl.classList.add('hidden');
+            }
 
             renderOrderItemsList();
             renderGeneratedMessage(totals);
@@ -1351,6 +1526,10 @@
                 if (totals.postageCustomer > 0) lines.push(`Penghantaran : +${formatRM(totals.postageCustomer)}`);
                 lines.push(`──────────────────────────`);
                 lines.push(`*JUMLAH BAYARAN: ${formatRM(totals.totalCustomer)}*`);
+                if (totals.depositAmount > 0) {
+                    lines.push(`Deposit (${totals.depositPercent.toFixed(0)}%) : ${formatRM(totals.depositAmount)}`);
+                    lines.push(`*BAKI PERLU DIBAYAR: ${formatRM(totals.balanceCustomer)}*`);
+                }
                 lines.push(``);
                 lines.push(`Terima kasih kerana berurusan dengan Shahrul Studios.`);
 
@@ -1552,6 +1731,19 @@
             const totals = getOrderTotals();
             const customerName = document.getElementById('order-customer-name').value.trim() || 'Pelanggan Umum';
 
+            const initialPayments = [];
+            if (totals.depositAmount > 0) {
+                const depNote = state.depositMode === 'percent'
+                    ? `Deposit Awal (${totals.depositPercent.toFixed(0)}%)`
+                    : 'Deposit Awal';
+                initialPayments.push({
+                    id: generateId('PAY'),
+                    date: new Date().toISOString(),
+                    amount: totals.depositAmount,
+                    note: depNote
+                });
+            }
+
             const record = {
                 id: generateId('ORD'),
                 date: new Date().toISOString(),
@@ -1563,6 +1755,7 @@
                 totalCustomer: totals.totalCustomer,
                 totalFactory: totals.totalFactory,
                 totalProfit: totals.totalProfit,
+                payments: initialPayments,
                 status: 'pending'
             };
 
@@ -1576,6 +1769,7 @@
             document.getElementById('order-discount').value = '0';
             document.getElementById('order-postage-customer').value = '0';
             document.getElementById('order-postage-factory').value = '0';
+            document.getElementById('order-deposit-value').value = '0';
             recalculateAll();
 
             if (state.sheetUrl) {
@@ -1673,85 +1867,298 @@
                 const isPaid = rec.status === 'paid';
                 const itemSummary = Array.isArray(rec.items) ? rec.items.map(i => `${i.qty}x ${i.name}`).join(', ') : '';
 
+                const payments = Array.isArray(rec.payments) ? rec.payments : [];
+                const totalPaid = payments.reduce((sum, p) => sum + Number(p.amount || 0), 0);
+                const totalCust = Number(rec.totalCustomer || 0);
+                const balance = Math.max(0, Number((totalCust - totalPaid).toFixed(2)));
+                const paidPct = totalCust > 0 ? Math.min(100, (totalPaid / totalCust) * 100) : 0;
+                const isFullyPaid = totalCust > 0 && balance <= 0.01;
+
+                const payStatusBadge = isFullyPaid
+                    ? `<span class="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 border border-emerald-200">Bayaran Lunas (100%)</span>`
+                    : payments.length > 0
+                        ? `<span class="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-blue-50 text-blue-800 border border-blue-200">Ansuran ${payments.length}x (${paidPct.toFixed(0)}%)</span>`
+                        : `<span class="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-slate-200/80 text-slate-600">Tiada Deposit</span>`;
+
+                const paymentChips = payments.length > 0
+                    ? `<div class="flex flex-wrap gap-1.5 pt-1.5">
+                        ${payments.map((p, idx) => `
+                            <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-700">
+                                #${idx + 1} ${escapeHTML(p.note || 'Bayaran')}: <strong>${formatRM(p.amount)}</strong>
+                            </span>
+                        `).join('')}
+                       </div>`
+                    : '';
+
                 return `
-                    <div class="p-4 rounded-xl bg-slate-50 border ${isPaid ? 'border-slate-200' : 'border-amber-300 bg-amber-50/20'} flex flex-col md:flex-row md:items-center justify-between gap-4">
-                        <div class="space-y-1">
-                            <div class="flex flex-wrap items-center gap-2">
-                                <span class="font-bold text-sm text-slate-900">${escapeHTML(rec.customerName)}</span>
-                                <span class="text-[11px] font-semibold px-2 py-0.5 rounded-md ${
-                                    isPaid 
-                                    ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' 
-                                    : 'bg-amber-100 text-amber-800 border border-amber-300'
-                                }">
-                                    ${isPaid ? 'Sudah Transfer' : 'Belum Transfer Kilang'}
-                                </span>
-                                <span class="text-[11px] text-slate-400">${dateStr}</span>
+                    <div class="p-4 rounded-xl bg-slate-50 border ${isPaid ? 'border-slate-200' : 'border-amber-300 bg-amber-50/20'} flex flex-col gap-3">
+                        <div class="flex flex-col md:flex-row md:items-start justify-between gap-4">
+                            <div class="space-y-1 flex-1">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <span class="font-bold text-sm text-slate-900">${escapeHTML(rec.customerName)}</span>
+                                    <span class="text-[11px] font-semibold px-2 py-0.5 rounded-md ${
+                                        isPaid 
+                                        ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' 
+                                        : 'bg-amber-100 text-amber-800 border border-amber-300'
+                                    }">
+                                        ${isPaid ? 'Sudah Transfer' : 'Belum Transfer Kilang'}
+                                    </span>
+                                    ${payStatusBadge}
+                                    <span class="text-[11px] text-slate-400">${dateStr}</span>
+                                </div>
+                                <p class="text-xs text-slate-600">${escapeHTML(itemSummary)}</p>
+                                <div class="flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-xs pt-1">
+                                    <span class="text-slate-700">Pelanggan: ${formatRM(totalCust)}</span>
+                                    <span class="text-blue-800 font-bold">Kilang: ${formatRM(rec.totalFactory)}</span>
+                                    <span class="text-emerald-700 font-semibold">Untung: +${formatRM(rec.totalProfit)}</span>
+                                </div>
                             </div>
-                            <p class="text-xs text-slate-600">${escapeHTML(itemSummary)}</p>
-                            <div class="flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-xs pt-1">
-                                <span class="text-slate-700">Pelanggan: ${formatRM(rec.totalCustomer)}</span>
-                                <span class="text-blue-800 font-bold">Kilang: ${formatRM(rec.totalFactory)}</span>
-                                <span class="text-emerald-700 font-semibold">Untung: +${formatRM(rec.totalProfit)}</span>
+
+                            <div class="flex flex-wrap items-center gap-2 shrink-0">
+                                <button onclick="openPaymentModal('${rec.id}')" class="calc-btn px-3 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300">
+                                    <i class="ph-bold ph-coins"></i>
+                                    Deposit / Ansuran (${payments.length})
+                                </button>
+                                <button onclick="toggleOrderStatus('${rec.id}')" class="calc-btn px-3.5 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 ${
+                                    isPaid 
+                                    ? 'bg-white hover:bg-slate-100 text-slate-700 border border-slate-300' 
+                                    : 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm'
+                                }">
+                                    <i class="ph-bold ${isPaid ? 'ph-arrow-u-up-left' : 'ph-check-circle'}"></i>
+                                    ${isPaid ? 'Tandakan Belum' : 'Selesai Transfer'}
+                                </button>
+                                <button onclick="deleteHistoryRecord('${rec.id}')" class="p-2 rounded-lg bg-white hover:bg-rose-50 text-rose-600 border border-slate-200 hover:border-rose-200" title="Padam Rekod">
+                                    <i class="ph-bold ph-trash"></i>
+                                </button>
                             </div>
                         </div>
 
-                        <div class="flex items-center gap-2 shrink-0">
-                            <button onclick="toggleOrderStatus('${rec.id}')" class="calc-btn px-3.5 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 ${
-                                isPaid 
-                                ? 'bg-white hover:bg-slate-100 text-slate-700 border border-slate-300' 
-                                : 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm'
-                            }">
-                                <i class="ph-bold ${isPaid ? 'ph-arrow-u-up-left' : 'ph-check-circle'}"></i>
-                                ${isPaid ? 'Tandakan Belum' : 'Selesai Transfer'}
-                            </button>
-                            <button onclick="deleteHistoryRecord('${rec.id}')" class="p-2 rounded-lg bg-white hover:bg-rose-50 text-rose-600 border border-slate-200 hover:border-rose-200" title="Padam Rekod">
-                                <i class="ph-bold ph-trash"></i>
-                            </button>
+                        <!-- Progress Bar Bayaran Deposit & Ansuran -->
+                        <div class="pt-2.5 border-t border-slate-200/80 space-y-1.5">
+                            <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono">
+                                <span class="text-slate-600">Dibayar: <strong class="text-emerald-700">${formatRM(totalPaid)}</strong> / ${formatRM(totalCust)} (${paidPct.toFixed(0)}%)</span>
+                                <span class="${balance > 0 ? 'text-amber-700 font-bold' : 'text-emerald-700 font-bold'}">
+                                    ${balance > 0 ? 'Baki Pelanggan: ' + formatRM(balance) : 'Bayaran Selesai ✓'}
+                                </span>
+                            </div>
+                            <div class="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden">
+                                <div class="h-full ${isFullyPaid ? 'bg-emerald-500' : 'bg-blue-600'} transition-all duration-300" style="width: ${paidPct}%"></div>
+                            </div>
+                            ${paymentChips}
                         </div>
                     </div>
                 `;
             }).join('');
         }
 
-        function copyBatchFactoryMessage() {
-            const pending = state.history.filter(h => h.status === 'pending');
-            if (pending.length === 0) {
-                showToast('Tiada order tertunggak untuk transfer ke kilang.', 'info');
+        /* ============================================================
+           INSTALLMENT / DEPOSIT TRACKER MODAL ENGINE
+           ============================================================ */
+        function openPaymentModal(orderId) {
+            const rec = state.history.find(h => h.id === orderId);
+            if (!rec) return;
+            state.activePaymentOrderId = orderId;
+            if (!Array.isArray(rec.payments)) rec.payments = [];
+
+            document.getElementById('modal-pay-value').value = '';
+            document.getElementById('modal-pay-note').value = '';
+            setModalPaymentMode('percent');
+            renderPaymentModalContent();
+
+            const modal = document.getElementById('payment-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closePaymentModal() {
+            const modal = document.getElementById('payment-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            state.activePaymentOrderId = null;
+        }
+
+        function setModalPaymentMode(mode) {
+            state.modalPaymentMode = mode;
+            const isPct = mode === 'percent';
+            document.getElementById('modal-pay-mode-percent').className = isPct
+                ? 'px-3 py-1 rounded-md bg-slate-900 text-white transition-all'
+                : 'px-3 py-1 rounded-md text-slate-500 hover:text-slate-900 transition-all';
+            document.getElementById('modal-pay-mode-rm').className = !isPct
+                ? 'px-3 py-1 rounded-md bg-slate-900 text-white transition-all'
+                : 'px-3 py-1 rounded-md text-slate-500 hover:text-slate-900 transition-all';
+            document.getElementById('modal-pay-input-label').textContent = isPct ? 'Peratus Bayaran (%)' : 'Amaun Bayaran (RM)';
+            document.getElementById('modal-pay-unit').textContent = isPct ? '%' : 'RM';
+            updateModalPaymentPreview();
+        }
+
+        function setModalQuickPercent(pct) {
+            setModalPaymentMode('percent');
+            document.getElementById('modal-pay-value').value = pct;
+            const rec = state.history.find(h => h.id === state.activePaymentOrderId);
+            const count = rec && Array.isArray(rec.payments) ? rec.payments.length : 0;
+            document.getElementById('modal-pay-note').value = count === 0 ? `Deposit ${pct}%` : `Ansuran ${count + 1} (${pct}%)`;
+            updateModalPaymentPreview();
+        }
+
+        function setModalQuickBalance() {
+            const rec = state.history.find(h => h.id === state.activePaymentOrderId);
+            if (!rec) return;
+            const totalPaid = (rec.payments || []).reduce((s, p) => s + Number(p.amount || 0), 0);
+            const balance = Math.max(0, Number((Number(rec.totalCustomer || 0) - totalPaid).toFixed(2)));
+            setModalPaymentMode('rm');
+            document.getElementById('modal-pay-value').value = balance.toFixed(2);
+            document.getElementById('modal-pay-note').value = 'Bayaran Baki Penuh';
+            updateModalPaymentPreview();
+        }
+
+        function getModalCalculatedRM() {
+            const rec = state.history.find(h => h.id === state.activePaymentOrderId);
+            if (!rec) return 0;
+            const val = Math.max(0, parseFloat(document.getElementById('modal-pay-value').value) || 0);
+            if (state.modalPaymentMode === 'percent') {
+                return Number(((Number(rec.totalCustomer || 0) * val) / 100).toFixed(2));
+            }
+            return Number(val.toFixed(2));
+        }
+
+        function updateModalPaymentPreview() {
+            const rm = getModalCalculatedRM();
+            document.getElementById('modal-pay-calculated-rm').textContent = formatRM(rm);
+        }
+
+        function renderPaymentModalContent() {
+            const rec = state.history.find(h => h.id === state.activePaymentOrderId);
+            if (!rec) return;
+            const payments = Array.isArray(rec.payments) ? rec.payments : [];
+            const totalCust = Number(rec.totalCustomer || 0);
+            const totalPaid = payments.reduce((s, p) => s + Number(p.amount || 0), 0);
+            const balance = Math.max(0, Number((totalCust - totalPaid).toFixed(2)));
+            const pct = totalCust > 0 ? Math.min(100, (totalPaid / totalCust) * 100) : 0;
+
+            document.getElementById('pay-modal-customer').textContent = `${rec.customerName} · ${rec.id}`;
+            document.getElementById('pay-modal-total').textContent = formatRM(totalCust);
+            document.getElementById('pay-modal-paid').textContent = `${formatRM(totalPaid)} (${pct.toFixed(0)}%)`;
+            document.getElementById('pay-modal-balance').textContent = formatRM(balance);
+            document.getElementById('pay-modal-progress-bar').style.width = `${pct}%`;
+            document.getElementById('modal-pay-count').textContent = payments.length;
+
+            const listEl = document.getElementById('modal-pay-history-list');
+            if (payments.length === 0) {
+                listEl.innerHTML = `<div class="p-4 rounded-xl border border-dashed border-slate-200 text-center text-xs text-slate-400">Belum ada bayaran deposit atau ansuran direkodkan.</div>`;
+            } else {
+                listEl.innerHTML = payments.map((p, idx) => {
+                    const pDate = new Date(p.date).toLocaleDateString('ms-MY', { day: '2-digit', month: 'short', year: 'numeric' });
+                    const pPct = totalCust > 0 ? ((Number(p.amount || 0) / totalCust) * 100).toFixed(0) : 0;
+                    return `
+                        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2">
+                            <div>
+                                <div class="text-xs font-bold text-slate-800">#${idx + 1} · ${escapeHTML(p.note || 'Bayaran Ansuran')}</div>
+                                <div class="text-[11px] text-slate-500">${pDate} · ${pPct}% daripada jumlah</div>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <span class="font-mono text-xs font-bold text-emerald-700">${formatRM(p.amount)}</span>
+                                <button type="button" onclick="deleteInstallmentPayment('${p.id}')" class="p-1.5 rounded-lg bg-white hover:bg-rose-50 text-rose-600 border border-slate-200" title="Padam Bayaran">
+                                    <i class="ph-bold ph-trash text-xs"></i>
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+            updateModalPaymentPreview();
+        }
+
+        async function addInstallmentPayment() {
+            const rec = state.history.find(h => h.id === state.activePaymentOrderId);
+            if (!rec) return;
+
+            const amount = getModalCalculatedRM();
+            if (amount <= 0) {
+                showToast('Sila masukkan peratus (%) atau amaun (RM) lebih daripada 0.', 'error');
                 return;
             }
 
-            const itemMap = {};
-            let totalPostage = 0;
-            let grandTotalFactory = 0;
+            if (!Array.isArray(rec.payments)) rec.payments = [];
+            const rawVal = parseFloat(document.getElementById('modal-pay-value').value) || 0;
+            const defaultNote = rec.payments.length === 0
+                ? (state.modalPaymentMode === 'percent' ? `Deposit ${rawVal}%` : 'Deposit Awal')
+                : `Ansuran #${rec.payments.length + 1}`;
+            const note = document.getElementById('modal-pay-note').value.trim() || defaultNote;
 
-            pending.forEach(ord => {
-                totalPostage += Number(ord.postageFactory || 0);
-                grandTotalFactory += Number(ord.totalFactory || 0);
-                (ord.items || []).forEach(item => {
-                    const key = `${item.name}__${item.agentPrice}`;
-                    if (!itemMap[key]) itemMap[key] = { name: item.name, agentPrice: item.agentPrice, qty: 0 };
-                    itemMap[key].qty += item.qty;
+            rec.payments.push({
+                id: generateId('PAY'),
+                date: new Date().toISOString(),
+                amount,
+                note
+            });
+
+            saveHistoryLocal();
+            document.getElementById('modal-pay-value').value = '';
+            document.getElementById('modal-pay-note').value = '';
+            renderPaymentModalContent();
+            renderHistory();
+            showToast(`Bayaran ${formatRM(amount)} berjaya direkodkan!`, 'success');
+
+            if (state.sheetUrl) {
+                await postToGoogleSheets({
+                    action: 'updateOrderPayments',
+                    id: rec.id,
+                    payments: rec.payments,
+                    totalCustomer: rec.totalCustomer
                 });
-            });
+            }
+        }
 
-            const today = new Date().toLocaleDateString('ms-MY', { day: '2-digit', month: 'short', year: 'numeric' });
+        async function deleteInstallmentPayment(paymentId) {
+            const rec = state.history.find(h => h.id === state.activePaymentOrderId);
+            if (!rec || !Array.isArray(rec.payments)) return;
+
+            rec.payments = rec.payments.filter(p => p.id !== paymentId);
+            saveHistoryLocal();
+            renderPaymentModalContent();
+            renderHistory();
+            showToast('Rekod bayaran dipadam.', 'info');
+
+            if (state.sheetUrl) {
+                await postToGoogleSheets({
+                    action: 'updateOrderPayments',
+                    id: rec.id,
+                    payments: rec.payments,
+                    totalCustomer: rec.totalCustomer
+                });
+            }
+        }
+
+        function copyBalanceUpdateWhatsApp() {
+            const rec = state.history.find(h => h.id === state.activePaymentOrderId);
+            if (!rec) return;
+            const payments = Array.isArray(rec.payments) ? rec.payments : [];
+            const totalCust = Number(rec.totalCustomer || 0);
+            const totalPaid = payments.reduce((s, p) => s + Number(p.amount || 0), 0);
+            const balance = Math.max(0, Number((totalCust - totalPaid).toFixed(2)));
+            const pct = totalCust > 0 ? Math.min(100, (totalPaid / totalCust) * 100) : 0;
+
             let lines = [];
-            lines.push(`*BATCH PESANAN & TRANSFER KILANG*`);
-            lines.push(`Ejen   : Shahrul Studios (@shahrul_studios)`);
-            lines.push(`Tarikh : ${today} (${pending.length} Pesanan Gabungan)`);
+            lines.push(`*SHAHRUL STUDIOS* (@shahrul_studios)`);
+            lines.push(`PENYATA BAYARAN DEPOSIT & ANSURAN`);
             lines.push(`──────────────────────────`);
-
-            Object.values(itemMap).forEach((item, idx) => {
-                lines.push(`${idx + 1}. ${item.name}`);
-                lines.push(`   ${item.qty} unit × ${formatRM(item.agentPrice)} = *${formatRM(item.qty * item.agentPrice)}*`);
-            });
-
+            lines.push(`Pelanggan : ${rec.customerName}`);
+            lines.push(`Jumlah Order : ${formatRM(totalCust)}`);
             lines.push(`──────────────────────────`);
-            if (totalPostage > 0) lines.push(`Jumlah Pos Kilang : +${formatRM(totalPostage)}`);
-            lines.push(`*TOTAL TRANSFER KILANG: ${formatRM(grandTotalFactory)}*`);
+            if (payments.length > 0) {
+                payments.forEach((p, idx) => {
+                    const d = new Date(p.date).toLocaleDateString('ms-MY', { day: '2-digit', month: 'short' });
+                    lines.push(`${idx + 1}. ${p.note} (${d}) : *${formatRM(p.amount)}*`);
+                });
+                lines.push(`──────────────────────────`);
+            }
+            lines.push(`Jumlah Dibayar (${pct.toFixed(0)}%) : ${formatRM(totalPaid)}`);
+            lines.push(`*BAKI BELUM DIBAYAR: ${formatRM(balance)}*`);
+            lines.push(``);
+            lines.push(`Terima kasih atas kerjasama anda.`);
 
             if (copyTextToClipboard(lines.join('\n'))) {
-                showToast('Ringkasan Batch Transfer Kilang berjaya disalin!', 'success');
+                showToast('Penyata baki & ansuran berjaya disalin untuk WhatsApp!', 'success');
             }
         }
 
@@ -1761,16 +2168,22 @@
                 return;
             }
 
-            const headers = ['ID Order', 'Tarikh', 'Pelanggan', 'Senarai Produk', 'Customer Bayar (RM)', 'Transfer Kilang (RM)', 'Untung Bersih (RM)', 'Status'];
+            const headers = ['ID Order', 'Tarikh', 'Pelanggan', 'Senarai Produk', 'Customer Bayar (RM)', 'Sudah Dibayar (RM)', 'Baki Pelanggan (RM)', 'Bil Ansuran', 'Transfer Kilang (RM)', 'Untung Bersih (RM)', 'Status Kilang'];
             const rows = state.history.map(h => {
                 const d = new Date(h.date).toLocaleDateString('ms-MY');
                 const items = (h.items || []).map(i => `${i.qty}x ${i.name}`).join(' | ').replace(/"/g, '""');
+                const payments = Array.isArray(h.payments) ? h.payments : [];
+                const paidAmt = payments.reduce((s, p) => s + Number(p.amount || 0), 0);
+                const balAmt = Math.max(0, Number(h.totalCustomer || 0) - paidAmt);
                 return [
                     `"${h.id}"`,
                     `"${d}"`,
                     `"${(h.customerName || '').replace(/"/g, '""')}"`,
                     `"${items}"`,
                     Number(h.totalCustomer || 0).toFixed(2),
+                    paidAmt.toFixed(2),
+                    balAmt.toFixed(2),
+                    payments.length,
                     Number(h.totalFactory || 0).toFixed(2),
                     Number(h.totalProfit || 0).toFixed(2),
                     `"${h.status === 'paid' ? 'Sudah Transfer' : 'Belum Transfer'}"`
